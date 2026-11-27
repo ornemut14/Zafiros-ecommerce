@@ -445,23 +445,18 @@ main{padding:56px 40px 32px;max-width:1280px;margin:0 auto;}
 .brand-band p{color:#C9BFAE;max-width:560px;margin:0 auto;font-size:15.5px;}
 .brand-band .hairline{width:56px;height:1px;background:var(--gold);margin:18px auto 0;}
 
-/* Fondo beige a todo el ancho; las tarjetas siguen centradas adentro.
-   El degradado superior empalma con la franja marrón sin corte brusco. */
-.perks{background:var(--beige);}
-.perks::before{content:'';display:block;height:80px;background:linear-gradient(to bottom,var(--cocoa),var(--beige));}
+/* Fondo beige a todo el ancho; las tarjetas siguen centradas adentro. */
+.perks{background:var(--beige);border-top:1px solid var(--line);border-bottom:1px solid var(--line);}
 .perks-inner{
   max-width:1280px;margin:0 auto;padding:0 40px 40px;
-  display:grid;grid-template-columns:repeat(3,1fr);gap:0;
+  display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);
 }
-.perk{background:var(--beige);padding:24px 24px;text-align:center;border-left:1px solid var(--line);}
-.perk:first-child{border-left:none;}
+.perk{background:var(--beige);padding:24px 24px;text-align:center;}
 .perk strong{display:block;font-family:var(--serif);font-size:21px;font-weight:500;margin-bottom:6px;}
 .perk span{font-size:12px;color:var(--muted);letter-spacing:.06em;}
 
 /* Newsletter */
-/* El degradado inferior empalma con el casi blanco del footer. */
-.newsletter{position:relative;background:var(--beige);padding:56px 32px 104px;text-align:center;}
-.newsletter::after{content:'';position:absolute;left:0;right:0;bottom:0;height:80px;background:linear-gradient(to bottom,var(--beige),#FBF9F5);pointer-events:none;}
+.newsletter{background:var(--beige);border-top:1px solid var(--line);padding:56px 32px;text-align:center;}
 .newsletter h2{font-size:clamp(28px,3vw,40px);margin:10px 0 10px;letter-spacing:.06em;}
 .newsletter p{color:var(--muted);margin:0 auto 22px;max-width:460px;font-size:14.5px;}
 .news-form{display:flex;gap:0;max-width:520px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-radius:2px;overflow:hidden;}
@@ -478,7 +473,7 @@ main{padding:56px 40px 32px;max-width:1280px;margin:0 auto;}
 /* ============================================================
    FOOTER
    ============================================================ */
-.footer{background:#FBF9F5;padding:40px 40px 20px;}
+.footer{background:#FBF9F5;border-top:1px solid var(--line);padding:40px 40px 20px;}
 .footer-inner{max-width:1280px;margin:0 auto;display:grid;grid-template-columns:1.6fr 1fr 1fr;gap:28px;}
 .footer-brand h3{font-size:26px;letter-spacing:.3em;margin:0 0 8px;font-weight:500;}
 .footer-brand p{color:var(--muted);font-size:13.5px;max-width:280px;margin:0 0 10px;}
@@ -704,9 +699,9 @@ th{color:var(--muted);font-weight:600;font-size:11px;text-transform:uppercase;le
   .card .price{font-size:14px;}
   .card .stock-note{font-size:10px;margin-bottom:10px;}
   .card .btn{padding:12px 6px;font-size:10.5px;letter-spacing:.14em;}
-  .perks::before{height:48px;}
-  .perks-inner{grid-template-columns:1fr;padding:0 14px 24px;gap:12px;}
-  .perk,.perk:first-child{border:1px solid var(--line);}
+  .perks{border-left:none;border-right:none;}
+  .perks-inner{grid-template-columns:1fr;padding:0 14px 24px;background:transparent;gap:12px;}
+  .perk{border:1px solid var(--line);}
   .footer-inner{grid-template-columns:1fr;gap:20px;}
   /* Hero y editorial con altura controlada en celular */
   .hero{padding:24px 14px 36px;}
