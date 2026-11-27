@@ -473,9 +473,11 @@ export default function StorePage({ onContact, homeSignal }) {
           </section>
 
           <section className="perks">
-            <div className="perk"><strong>Envíos a todo el país</strong><span>Despacho rápido y seguro</span></div>
-            <div className="perk"><strong>Compra segura</strong><span>Atención directa por WhatsApp</span></div>
-            <div className="perk"><strong>Calidad garantizada</strong><span>Piezas elegidas una por una</span></div>
+            <div className="perks-inner">
+              <div className="perk"><strong>Envíos a todo el país</strong><span>Despacho rápido y seguro</span></div>
+              <div className="perk"><strong>Compra segura</strong><span>Atención directa por WhatsApp</span></div>
+              <div className="perk"><strong>Calidad garantizada</strong><span>Piezas elegidas una por una</span></div>
+            </div>
           </section>
 
           <section className="newsletter">
