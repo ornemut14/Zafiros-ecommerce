@@ -71,6 +71,7 @@ export const api = {
   deleteMaterial: (id) => request(`/api/materials?id=${id}`, { method: 'DELETE' }),
 
   getProducts: () => request('/api/products'),
+  getProduct: (id) => request(`/api/products?id=${id}`),
   getAllProducts: () => request('/api/products?all=1'),
   createProduct: (payload) =>
     request('/api/products', { method: 'POST', body: JSON.stringify(payload) }),

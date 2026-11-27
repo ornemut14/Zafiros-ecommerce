@@ -38,12 +38,19 @@ export default async function handler(req, res) {
   const productId = id(req);
 
   try {
-    // ---------- GET: catalogo publico o listado completo para admin ----------
+    // ---------- GET: catalogo publico, producto por id, o listado completo para admin ----------
     if (req.method === 'GET') {
       if (req.query?.all) {
         if (!requireAdmin(req, res)) return;
         const { rows } = await selectProducts('ORDER BY p.created_at DESC');
         return sendJson(res, 200, rows);
+      }
+      if (productId) {
+        const product = await findOne(productId);
+        if (!product) {
+          return sendError(res, 404, 'Producto no encontrado.');
+        }
+        return sendJson(res, 200, product);
       }
       const { rows } = await selectProducts('WHERE p.stock > 0 ORDER BY p.created_at DESC');
       return sendJson(res, 200, rows);

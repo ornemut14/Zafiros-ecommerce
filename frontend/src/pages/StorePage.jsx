@@ -11,6 +11,25 @@ import { useAuth } from '../context/AuthContext';
 import CartIcon from '../icons/cart.svg?react';
 import editorialLifestyle from '../assets/editorial.png';
 
+function slugify(text) {
+  return String(text || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+function productPath(product) {
+  const slug = slugify(product?.name) || 'producto';
+  return `/producto/${slug}-${product.id}`;
+}
+
+function productIdFromPath(pathname) {
+  const match = /^\/producto\/.+-(\d+)\/?$/.exec(pathname || '');
+  return match ? Number(match[1]) : null;
+}
+
 export default function StorePage({ onContact, homeSignal }) {
   const { isAdmin } = useAuth();
   const { add, count } = useCart();
@@ -24,8 +43,10 @@ export default function StorePage({ onContact, homeSignal }) {
   const [showCart, setShowCart] = useState(false);
   const [showCategoryModal, setShowCategoryModal] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState(null);
+  const [productNotFound, setProductNotFound] = useState(false);
   const [showCatalog, setShowCatalog] = useState(false);
   const savedScrollY = useRef(0);
+  const skipPopStateRef = useRef(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const PAGE_SIZE = 8;
@@ -59,11 +80,64 @@ export default function StorePage({ onContact, homeSignal }) {
 
   useEffect(() => { loadAll(); }, []);
 
+  function openProductFromPath(pathname, options = {}) {
+    const id = productIdFromPath(pathname);
+    if (!id) {
+      setSelectedProduct(null);
+      setProductNotFound(false);
+      return;
+    }
+    setShowCatalog(false);
+    setSelectedProduct({ id });
+    setProductNotFound(false);
+    if (options.scrollTop) window.scrollTo({ top: 0, behavior: 'auto' });
+
+    api.getProduct(id)
+      .then((product) => {
+        setSelectedProduct(product);
+        const canonical = productPath(product);
+        if (pathname !== canonical) {
+          window.history.replaceState({ productId: product.id }, '', canonical);
+        }
+      })
+      .catch((err) => {
+        setSelectedProduct({ id });
+        setProductNotFound(err?.message || 'Producto no encontrado.');
+      });
+  }
+
+  useEffect(() => {
+    if (productIdFromPath(window.location.pathname)) {
+      openProductFromPath(window.location.pathname, { scrollTop: true });
+    }
+
+    function onPopState() {
+      if (skipPopStateRef.current) {
+        skipPopStateRef.current = false;
+        return;
+      }
+      if (productIdFromPath(window.location.pathname)) {
+        openProductFromPath(window.location.pathname, { scrollTop: true });
+      } else {
+        setSelectedProduct(null);
+        setProductNotFound(false);
+      }
+    }
+
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
   // El header/footer (App) pide volver al inicio: cerrar catálogo y detalle
   // para que los anchors (inicio, coleccion, productos, nosotros) existan de nuevo.
   useEffect(() => {
     if (!homeSignal) return;
+    if (productIdFromPath(window.location.pathname)) {
+      skipPopStateRef.current = true;
+      window.history.pushState({}, '', '/');
+    }
     setSelectedProduct(null);
+    setProductNotFound(false);
     setShowCatalog(false);
   }, [homeSignal]);
 
@@ -239,11 +313,25 @@ export default function StorePage({ onContact, homeSignal }) {
   function openDetail(product) {
     savedScrollY.current = window.scrollY;
     setSelectedProduct(product);
-    window.scrollTo(0, 0);
+    setProductNotFound(false);
+    const path = productPath(product);
+    if (window.location.pathname !== path) {
+      window.history.pushState({ productId: product.id }, '', path);
+    }
+    window.scrollTo({ top: 0, behavior: 'auto' });
   }
 
   function closeDetail() {
     setSelectedProduct(null);
+    setProductNotFound(false);
+    if (productIdFromPath(window.location.pathname)) {
+      if (window.history.length > 1) {
+        skipPopStateRef.current = true;
+        window.history.back();
+      } else {
+        window.history.replaceState({}, '', '/');
+      }
+    }
     requestAnimationFrame(() => {
       window.scrollTo(0, savedScrollY.current);
     });
@@ -265,14 +353,42 @@ export default function StorePage({ onContact, homeSignal }) {
   }
 
   const detailProduct = selectedProduct
-    ? products.find((p) => String(p.id) === String(selectedProduct.id))
+    ? products.find((p) => String(p.id) === String(selectedProduct.id)) || (selectedProduct.name ? selectedProduct : null)
     : null;
+  const detailLoading = Boolean(selectedProduct && !detailProduct && !productNotFound);
+
+  useEffect(() => {
+    if (!selectedProduct) return;
+    // En móvil el navegador puede restaurar scroll previo/footer; forzar inicio del detalle.
+    const scrollToDetailTop = () => {
+      const el = document.getElementById('product-detail-top');
+      if (el) {
+        const headerH = document.querySelector('.site-header')?.getBoundingClientRect().height || 0;
+        const top = Math.max(window.scrollY + el.getBoundingClientRect().top - headerH - 8, 0);
+        window.scrollTo({ top, behavior: 'auto' });
+      } else {
+        window.scrollTo({ top: 0, behavior: 'auto' });
+      }
+    };
+
+    scrollToDetailTop();
+    const raf = requestAnimationFrame(scrollToDetailTop);
+    const t1 = setTimeout(scrollToDetailTop, 60);
+    const t2 = setTimeout(scrollToDetailTop, 220);
+    return () => {
+      cancelAnimationFrame(raf);
+      clearTimeout(t1);
+      clearTimeout(t2);
+    };
+  }, [selectedProduct?.id, detailLoading, productNotFound, detailProduct?.image_url]);
 
   return (
     <>
       {selectedProduct ? (
         <ProductDetail
           product={detailProduct}
+          loading={detailLoading}
+          notFound={productNotFound}
           onBack={closeDetail}
         />
       ) : showCatalog ? (

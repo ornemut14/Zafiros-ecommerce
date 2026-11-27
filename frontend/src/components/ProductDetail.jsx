@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useCart } from '../context/CartContext';
 
-export default function ProductDetail({ product, onBack }) {
-  const { add, changeQty, items } = useCart();
+export default function ProductDetail({ product, loading, notFound, onBack }) {
+  const { add, items } = useCart();
 
   const [quantity, setQuantity] = useState(1);
   const [activeImg, setActiveImg] = useState(0);
   const [showLightbox, setShowLightbox] = useState(false);
   const [added, setAdded] = useState(false);
+  const [shareMsg, setShareMsg] = useState('');
 
   // Estructura lista para múltiples imágenes: hoy el backend tiene una sola
   // (image_url), pero esta galería permite agregar más sin tocar la base.
@@ -22,13 +23,28 @@ export default function ProductDetail({ product, onBack }) {
     setQuantity(1);
     setActiveImg(0);
     setAdded(false);
-  }, [product]);
+    setShareMsg('');
+  }, [product?.id]);
 
-  if (!product) {
+  if (loading) {
     return (
-      <main className="detail-main">
+      <main id="product-detail-top" className="detail-main" tabIndex={-1}>
         <div className="empty">
-          <div>Producto no encontrado.</div>
+          <div className="empty-icon" aria-hidden="true">✦</div>
+          <p className="empty-text">Cargando pieza…</p>
+        </div>
+      </main>
+    );
+  }
+
+  if (!product || notFound) {
+    return (
+      <main id="product-detail-top" className="detail-main" tabIndex={-1}>
+        <div className="empty">
+          <span className="section-eyebrow">Zafiros</span>
+          <h3 className="empty-title">Producto no encontrado</h3>
+          <div className="empty-divider" />
+          <p className="empty-text">{typeof notFound === 'string' ? notFound : 'Este enlace no corresponde a una pieza disponible.'}</p>
           <button className="btn solid" style={{ marginTop: 12 }} onClick={onBack}>
             ← Volver a productos
           </button>
@@ -68,10 +84,44 @@ export default function ProductDetail({ product, onBack }) {
     setTimeout(() => setAdded(false), 2000);
   }
 
+  async function handleShare() {
+    const url = window.location.href;
+    const title = product.name;
+    const text = `Mirá esta pieza de Zafiros: ${product.name}`;
+
+    try {
+      if (navigator.share) {
+        await navigator.share({ title, text, url });
+        return;
+      }
+    } catch (err) {
+      // Si el usuario cancela, no mostrar error; si falla, caer a copiar.
+      if (err?.name === 'AbortError') return;
+    }
+
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(url);
+      } else {
+        const input = document.createElement('input');
+        input.value = url;
+        document.body.appendChild(input);
+        input.select();
+        document.execCommand('copy');
+        document.body.removeChild(input);
+      }
+      setShareMsg('Enlace copiado');
+      setTimeout(() => setShareMsg(''), 2000);
+    } catch {
+      setShareMsg('No se pudo copiar el enlace');
+      setTimeout(() => setShareMsg(''), 2000);
+    }
+  }
+
   const currentImg = images[activeImg];
 
   return (
-    <main className="detail-main">
+    <main id="product-detail-top" className="detail-main" tabIndex={-1}>
       <button className="btn back-link" onClick={onBack}>
         ← Volver a productos
       </button>
@@ -129,13 +179,19 @@ export default function ProductDetail({ product, onBack }) {
             )}
           </div>
 
-          <button
-            className={`btn solid detail-add${added ? ' added' : ''}`}
-            onClick={handleAddToCart}
-            disabled={outOfStock}
-          >
-            {outOfStock ? 'Sin stock' : added ? '✓ Agregado' : 'Agregar al carrito'}
-          </button>
+          <div className="detail-actions">
+            <button
+              className={`btn solid detail-add${added ? ' added' : ''}`}
+              onClick={handleAddToCart}
+              disabled={outOfStock}
+            >
+              {outOfStock ? 'Sin stock' : added ? '✓ Agregado' : 'Agregar al carrito'}
+            </button>
+            <button className="btn detail-share" onClick={handleShare} type="button">
+              Compartir
+            </button>
+          </div>
+          {shareMsg && <div className="detail-share-msg" role="status">{shareMsg}</div>}
           {remaining === 0 && !outOfStock && (
             <div className="error-text" style={{ marginTop: 8 }}>
               Ya alcanzaste el máximo disponible de este producto en el carrito.
